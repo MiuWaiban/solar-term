@@ -1,0 +1,37 @@
+name: 节气诗词卡
+
+on:
+  schedule:
+    - cron: "57 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: solar-term
+  cancel-in-progress: false
+
+jobs:
+  solar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: 安装中文字体与绘图依赖
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+          pip install "Pillow>=10,<12"
+      - name: 生成今日节气卡
+        run: python3 solar.py
+      - name: 提交
+        run: |
+          git config user.name "MiuWaiban"
+          git config user.email "369695185+MiuWaiban@users.noreply.github.com"
+          git add -A .
+          if git commit -m "节气诗词卡 $(TZ=Asia/Shanghai date +%F)"; then
+            for i in 1 2 3; do
+              if git push; then break; fi
+              git pull --rebase origin main
+              sleep 3
+            done
+          fi
